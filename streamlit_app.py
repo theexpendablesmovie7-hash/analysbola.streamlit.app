@@ -1,4 +1,5 @@
 import streamlit as st
+import requests
 import pandas as pd
 
 st.set_page_config(page_title="AI Prediksi Bola", page_icon="⚽")
@@ -6,17 +7,26 @@ st.title("⚽ AI Prediksi Match")
 st.caption("Pilih liga dan tim untuk melihat peluang Home, Draw, atau Away.")
 
 @st.cache_data(ttl=3600)
-def muat_data_liga(kode):
-    url = f"https://football-data.co.uk{kode}.csv"
-    df = pd.read_csv(url, storage_options={'User-Agent': 'Mozilla/5.0'})
-    return df[['HomeTeam', 'AwayTeam', 'FTHG', 'FTAG']].dropna()
+def muat_data_liga(kode_file):
+    url = f"https://githubusercontent.com{kode_file}.json"
+    data = requests.get(url).json()
+    rows = []
+    for m in data.get("matches", []):
+        if "score" in m and "ft" in m["score"]:
+            rows.append({
+                "HomeTeam": m["team1"],
+                "AwayTeam": m["team2"],
+                "FTHG": m["score"]["ft"][0],
+                "FTAG": m["score"]["ft"][1]
+            })
+    return pd.DataFrame(rows)
 
 liga_dict = {
-    "Liga Inggris (Premier League)": "E0",
-    "Liga Spanyol (La Liga)": "SP1",
-    "Liga Italia (Serie A)": "I1",
-    "Liga Jerman (Bundesliga)": "D1",
-    "Liga Prancis (Ligue 1)": "F1"
+    "Liga Inggris (Premier League)": "en.1",
+    "Liga Spanyol (La Liga)": "es.1",
+    "Liga Italia (Serie A)": "it.1",
+    "Liga Jerman (Bundesliga)": "de.1",
+    "Liga Prancis (Ligue 1)": "fr.1"
 }
 
 liga = st.selectbox("Pilih Liga:", list(liga_dict.keys()))
@@ -56,4 +66,4 @@ try:
             c2.metric("🤝 Draw", f"{p_draw}%")
             c3.metric("✈️ Away", f"{p_away}%")
 except Exception as e:
-    st.error("Sedang mengambil data terbaru atau server liga sibuk. Coba muat ulang halaman.")
+    st.error("Gagal memuat data dari GitHub. Coba muat ulang halaman.")
