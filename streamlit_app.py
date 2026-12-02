@@ -66,4 +66,4 @@ try:
             c2.metric("🤝 Draw", f"{p_draw}%")
             c3.metric("✈️ Away", f"{p_away}%")
 except Exception as e:
-    st.error("Gagal memuat data dari GitHub. Coba muat ulang halaman.")
+    st.error(f"Terjadi kendala data: {e}")
