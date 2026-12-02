@@ -7,7 +7,7 @@ st.caption("Pilih liga dan tim untuk melihat peluang Home, Draw, atau Away.")
 
 @st.cache_data(ttl=3600)
 def muat_data_liga(kode):
-    url = f"https://football-data.co.uk{kode}.csv"
+    url = "https://football-data.co.uk" + kode + ".csv"
     df = pd.read_csv(url)
     return df[['HomeTeam', 'AwayTeam', 'FTHG', 'FTAG']].dropna()
 
