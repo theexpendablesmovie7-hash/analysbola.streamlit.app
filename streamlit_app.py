@@ -2,85 +2,51 @@ import streamlit as st
 import pandas as pd
 
 st.set_page_config(page_title="AI Prediksi Bola", page_icon="⚽")
-st.title("⚽ AI Prediksi Match Sepak Bola")
-st.write("Simulasi probabilitas hasil pertandingan (**Home**, **Draw**, atau **Away**).")
+st.title("⚽ AI Prediksi Match")
+st.caption("Pilih liga dan tim untuk melihat peluang Home, Draw, atau Away.")
 
-col1, col2 = st.columns(2)
+@st.cache_data(ttl=3600)
+def muat_data_liga(kode):
+    url = f"https://football-data.co.uk{kode}.csv"
+    df = pd.read_csv(url)
+    return df[['HomeTeam', 'AwayTeam', 'FTHG', 'FTAG']].dropna()
 
-with col1:
-        tim_home = st.text_input("Tim Tuan Rumah (Home)", "Arsenal")
-            xg_home = st.slider("Rata-rata xG Home (5 laga)", 0.0, 4.0, 1.8, 0.1)
-                form_home = st.slider("Poin 5 Laga Kandang (Max 15)", 0, 15, 11)
+liga_dict = {
+    "Liga Inggris (Premier League)": "E0",
+    "Liga Spanyol (La Liga)": "SP1",
+    "Liga Italia (Serie A)": "I1",
+    "Liga Jerman (Bundesliga)": "D1",
+    "Liga Prancis (Ligue 1)": "F1"
+}
 
-                with col2:
-                        tim_away = st.text_input("Tim Tamu (Away)", "Chelsea")
-                            xg_away = st.slider("Rata-rata xG Away (5 laga)", 0.0, 4.0, 1.4, 0.1)
-                                form_away = st.slider("Poin 5 Laga Tandang (Max 15)", 0, 15, 8)
+liga = st.selectbox("Pilih Liga:", list(liga_dict.keys()))
+df = muat_data_liga(liga_dict[liga])
+tim_list = sorted(df['HomeTeam'].unique())
 
-                                if st.button("Hitung Probabilitas Kemenangan", type="primary"):
-                                        # Kombinasi bobot xG dan performa 5 laga terakhir + faktor kandang
-                                            kekuatan_home = (xg_home * 1.15) + (form_home / 15)
-                                                kekuatan_away = xg_away + (form_away / 15)
-                                                    faktor_seri = 0.85
+home = st.selectbox("Tim Tuan Rumah (Home):", tim_list, index=0)
+away = st.selectbox("Tim Tamu (Away):", tim_list, index=1)
 
-                                                        total = kekuatan_home + kekuatan_away + faktor_seri
-                                                            prob_home = round((kekuatan_home / total) * 100, 1)
-                                                                prob_away = round((kekuatan_away / total) * 100, 1)
-                                                                    prob_draw = round(100 - (prob_home + prob_away), 1)
+if st.button("Prediksi Hasil Match", type="primary", use_container_width=True):
+    laga_h = df[(df['HomeTeam'] == home) | (df['AwayTeam'] == home)].tail(5)
+    laga_a = df[(df['HomeTeam'] == away) | (df['AwayTeam'] == away)].tail(5)
 
-                                                                        st.subheader("Hasil Prediksi AI:")
-                                                                            c1, c2, c3 = st.columns(3)
-                                                                                c1.metric(f"Home ({tim_home})", f"{prob_home}%")
-                                                                                    c2.metric("Draw (Seri)", f"{prob_draw}%")
-                                                                                        c3.metric(f"Away ({tim_away})", f"{prob_away}%")
+    gol_h = laga_h.apply(lambda r: r['FTHG'] if r['HomeTeam'] == home else r['FTAG'], axis=1).mean()
+    keb_h = laga_h.apply(lambda r: r['FTAG'] if r['HomeTeam'] == home else r['FTHG'], axis=1).mean()
 
-                                                                                            # Grafik batang probabilitas
-                                                                                                df_prob = pd.DataFrame({
-                                                                                                            "Hasil": [f"Home ({tim_home})", "Draw", f"Away ({tim_away})"],
-                                                                                                                    "Probabilitas (%)": [prob_home, prob_draw, prob_away]
-                                                                                                })
-                                                                                                    st.bar_chart(df_prob.set_index("Hasil"))
-                                                                                                    import streamlit as st
-                                                                                                    import pandas as pd
+    gol_a = laga_a.apply(lambda r: r['FTHG'] if r['HomeTeam'] == away else r['FTAG'], axis=1).mean()
+    keb_a = laga_a.apply(lambda r: r['FTAG'] if r['HomeTeam'] == away else r['FTHG'], axis=1).mean()
 
-                                                                                                    st.set_page_config(page_title="AI Prediksi Bola", page_icon="⚽")
-                                                                                                    st.title("⚽ AI Prediksi Match Sepak Bola")
-                                                                                                    st.write("Simulasi probabilitas hasil pertandingan (**Home**, **Draw**, atau **Away**).")
+    skor_h = ((gol_h + keb_a) / 2) * 1.15 + 0.2
+    skor_a = ((gol_a + keb_h) / 2) + 0.2
+    seri = 0.85
 
-                                                                                                    col1, col2 = st.columns(2)
+    total = skor_h + skor_a + seri
+    p_home = round((skor_h / total) * 100, 1)
+    p_away = round((skor_a / total) * 100, 1)
+    p_draw = round(100 - (p_home + p_away), 1)
 
-                                                                                                    with col1:
-                                                                                                            tim_home = st.text_input("Tim Tuan Rumah (Home)", "Arsenal")
-                                                                                                                xg_home = st.slider("Rata-rata xG Home (5 laga)", 0.0, 4.0, 1.8, 0.1)
-                                                                                                                    form_home = st.slider("Poin 5 Laga Kandang (Max 15)", 0, 15, 11)
-
-                                                                                                                    with col2:
-                                                                                                                            tim_away = st.text_input("Tim Tamu (Away)", "Chelsea")
-                                                                                                                                xg_away = st.slider("Rata-rata xG Away (5 laga)", 0.0, 4.0, 1.4, 0.1)
-                                                                                                                                    form_away = st.slider("Poin 5 Laga Tandang (Max 15)", 0, 15, 8)
-
-                                                                                                                                    if st.button("Hitung Probabilitas Kemenangan", type="primary"):
-                                                                                                                                            # Kombinasi bobot xG dan performa 5 laga terakhir + faktor kandang
-                                                                                                                                                kekuatan_home = (xg_home * 1.15) + (form_home / 15)
-                                                                                                                                                    kekuatan_away = xg_away + (form_away / 15)
-                                                                                                                                                        faktor_seri = 0.85
-
-                                                                                                                                                            total = kekuatan_home + kekuatan_away + faktor_seri
-                                                                                                                                                                prob_home = round((kekuatan_home / total) * 100, 1)
-                                                                                                                                                                    prob_away = round((kekuatan_away / total) * 100, 1)
-                                                                                                                                                                        prob_draw = round(100 - (prob_home + prob_away), 1)
-
-                                                                                                                                                                            st.subheader("Hasil Prediksi AI:")
-                                                                                                                                                                                c1, c2, c3 = st.columns(3)
-                                                                                                                                                                                    c1.metric(f"Home ({tim_home})", f"{prob_home}%")
-                                                                                                                                                                                        c2.metric("Draw (Seri)", f"{prob_draw}%")
-                                                                                                                                                                                            c3.metric(f"Away ({tim_away})", f"{prob_away}%")
-
-                                                                                                                                                                                                # Grafik batang probabilitas
-                                                                                                                                                                                                    df_prob = pd.DataFrame({
-                                                                                                                                                                                                                "Hasil": [f"Home ({tim_home})", "Draw", f"Away ({tim_away})"],
-                                                                                                                                                                                                                        "Probabilitas (%)": [prob_home, prob_draw, prob_away]
-                                                                                                                                                                                                    })
-                                                                                                                                                                                                        st.bar_chart(df_prob.set_index("Hasil"))
-                                                                                                                                                
-                                                                                                })
+    st.divider()
+    c1, c2, c3 = st.columns(3)
+    c1.metric("🏠 Home", f"{p_home}%")
+    c2.metric("🤝 Draw", f"{p_draw}%")
+    c3.metric("✈️ Away", f"{p_away}%")
